@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -71,13 +70,14 @@ class _AdminScreenState extends State<AdminScreen> {
     if (!mounted) return;
 
     setState(() {
-      _perluTindakan = daftar
-          .where(
-            (p) =>
-                p.status == 'Menunggu' ||
-                p.statusBayar == 'Menunggu Verifikasi',
-          )
-          .length;
+      _perluTindakan =
+          daftar
+              .where(
+                (p) =>
+                    p.status == 'Menunggu' ||
+                    p.statusBayar == 'Menunggu Verifikasi',
+              )
+              .length;
     });
 
     final pesan = <String>[];
@@ -113,34 +113,35 @@ class _AdminScreenState extends State<AdminScreen> {
   void _bukaNotifikasi() {
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.notifications_active_outlined),
-            SizedBox(width: 8),
-            Flexible(child: Text('Notifikasi Pesanan')),
-          ],
-        ),
-        content: Text(
-          _perluTindakan > 0
-              ? 'Ada $_perluTindakan pesanan yang perlu diperiksa. '
-                  'Silakan buka tab Pesanan.'
-              : 'Tidak ada pesanan yang perlu diperiksa.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              DefaultTabController.of(context).animateTo(0);
-            },
-            child: const Text('Lihat Pesanan'),
+      builder:
+          (dialogContext) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.notifications_active_outlined),
+                SizedBox(width: 8),
+                Flexible(child: Text('Notifikasi Pesanan')),
+              ],
+            ),
+            content: Text(
+              _perluTindakan > 0
+                  ? 'Ada $_perluTindakan pesanan yang perlu diperiksa. '
+                      'Silakan buka tab Pesanan.'
+                  : 'Tidak ada pesanan yang perlu diperiksa.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  DefaultTabController.of(context).animateTo(0);
+                },
+                child: const Text('Lihat Pesanan'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Tutup'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
     );
   }
 
@@ -282,22 +283,15 @@ class _TabProduk extends StatelessWidget {
       barrierDismissible: false,
       builder: (dialogContext) {
         return AlertDialog(
-          icon: const Icon(
-            Icons.delete_outline,
-            color: Colors.red,
-            size: 36,
-          ),
-          title: const Text(
-            'Hapus Katalog?',
+          icon: const Icon(Icons.delete_outline, color: Colors.red, size: 36),
+          title: const Text('Hapus Katalog?', textAlign: TextAlign.center),
+          content: Text(
+            'Apakah kamu yakin ingin menghapus '
+            '"${produk.nama}" dari katalog?\n\n'
+            'Produk ini dapat dikembalikan melalui '
+            'fitur Impor katalog awal.',
             textAlign: TextAlign.center,
           ),
-          content: Text(
-         'Apakah kamu yakin ingin menghapus '
-          '"${produk.nama}" dari katalog?\n\n'
-          'Produk ini dapat dikembalikan melalui '
-              'fitur Impor katalog awal.',
-           textAlign: TextAlign.center,
-),
           actionsAlignment: MainAxisAlignment.center,
           actions: [
             OutlinedButton(
@@ -331,9 +325,7 @@ class _TabProduk extends StatelessWidget {
       if (!context.mounted) return;
 
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Produk berhasil dihapus dari katalog.'),
-        ),
+        const SnackBar(content: Text('Produk berhasil dihapus dari katalog.')),
       );
     } catch (_) {
       if (!context.mounted) return;
@@ -351,23 +343,24 @@ class _TabProduk extends StatelessWidget {
 
     final yakin = await showDialog<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Impor katalog awal?'),
-        content: const Text(
-          'Produk katalog awal (Tahap 1) disalin ke Firestore. '
-          'Produk dengan ID yang sama akan ditimpa.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Batal'),
+      builder:
+          (dialog) => AlertDialog(
+            title: const Text('Impor katalog awal?'),
+            content: const Text(
+              'Produk katalog awal (Tahap 1) disalin ke Firestore. '
+              'Produk dengan ID yang sama akan ditimpa.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Batal'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Impor'),
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Impor'),
-          ),
-        ],
-      ),
     );
 
     if (yakin != true || !context.mounted) return;
@@ -377,15 +370,11 @@ class _TabProduk extends StatelessWidget {
 
       if (!context.mounted) return;
 
-      messenger.showSnackBar(
-        SnackBar(content: Text('$jumlah produk diimpor')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('$jumlah produk diimpor')));
     } catch (e) {
       if (!context.mounted) return;
 
-      messenger.showSnackBar(
-        SnackBar(content: Text('Impor gagal: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Impor gagal: $e')));
     }
   }
 
@@ -459,9 +448,7 @@ class _TabProduk extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  subtitle: Text(
-                    '${produk.kategori} • ${produk.labelHarga}',
-                  ),
+                  subtitle: Text('${produk.kategori} • ${produk.labelHarga}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
