@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -70,14 +71,13 @@ class _AdminScreenState extends State<AdminScreen> {
     if (!mounted) return;
 
     setState(() {
-      _perluTindakan =
-          daftar
-              .where(
-                (p) =>
-                    p.status == 'Menunggu' ||
-                    p.statusBayar == 'Menunggu Verifikasi',
-              )
-              .length;
+      _perluTindakan = daftar
+          .where(
+            (p) =>
+                p.status == 'Menunggu' ||
+                p.statusBayar == 'Menunggu Verifikasi',
+          )
+          .length;
     });
 
     final pesan = <String>[];
@@ -113,35 +113,34 @@ class _AdminScreenState extends State<AdminScreen> {
   void _bukaNotifikasi() {
     showDialog<void>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            title: const Row(
-              children: [
-                Icon(Icons.notifications_active_outlined),
-                SizedBox(width: 8),
-                Flexible(child: Text('Notifikasi Pesanan')),
-              ],
-            ),
-            content: Text(
-              _perluTindakan > 0
-                  ? 'Ada $_perluTindakan pesanan yang perlu diperiksa. '
-                      'Silakan buka tab Pesanan.'
-                  : 'Tidak ada pesanan yang perlu diperiksa.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  DefaultTabController.of(context).animateTo(0);
-                },
-                child: const Text('Lihat Pesanan'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Tutup'),
-              ),
-            ],
+      builder: (dialogContext) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.notifications_active_outlined),
+            SizedBox(width: 8),
+            Flexible(child: Text('Notifikasi Pesanan')),
+          ],
+        ),
+        content: Text(
+          _perluTindakan > 0
+              ? 'Ada $_perluTindakan pesanan yang perlu diperiksa. '
+                  'Silakan buka tab Pesanan.'
+              : 'Tidak ada pesanan yang perlu diperiksa.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              DefaultTabController.of(context).animateTo(0);
+            },
+            child: const Text('Lihat Pesanan'),
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -154,7 +153,6 @@ class _AdminScreenState extends State<AdminScreen> {
         appBar: AppBar(
           title: const Text('Admin AmeKey'),
           actions: [
-            // Ikon lonceng notifikasi pesanan.
             IconButton(
               tooltip: 'Notifikasi pesanan',
               onPressed: _bukaNotifikasi,
@@ -164,7 +162,6 @@ class _AdminScreenState extends State<AdminScreen> {
                 child: const Icon(Icons.notifications_outlined),
               ),
             ),
-
             IconButton(
               tooltip: 'Pengaturan toko',
               icon: const Icon(Icons.storefront_outlined),
@@ -273,41 +270,78 @@ class _TabProduk extends StatelessWidget {
       ),
     );
 
-    if (hasil != null) {
+    if (hasil != null && context.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(hasil)));
     }
   }
 
+  /// Dialog konfirmasi sebelum produk dihapus.
   Future<void> _hapus(BuildContext context, Produk produk) async {
-    final messenger = ScaffoldMessenger.of(context);
-
     final yakin = await showDialog<bool>(
       context: context,
-      builder:
-          (dialog) => AlertDialog(
-            title: const Text('Hapus produk?'),
-            content: Text('"${produk.nama}" akan dihapus dari katalog.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('Batal'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Hapus'),
-              ),
-            ],
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(
+            Icons.delete_outline,
+            color: Colors.red,
+            size: 36,
           ),
+          title: const Text(
+            'Hapus Katalog?',
+            textAlign: TextAlign.center,
+          ),
+          content: Text(
+         'Apakah kamu yakin ingin menghapus '
+          '"${produk.nama}" dari katalog?\n\n'
+          'Produk ini dapat dikembalikan melalui '
+              'fitur Impor katalog awal.',
+           textAlign: TextAlign.center,
+),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Hapus'),
+            ),
+          ],
+        );
+      },
     );
 
-    if (yakin != true) return;
+    if (!context.mounted || yakin != true) return;
+
+    final messenger = ScaffoldMessenger.of(context);
 
     try {
       await ProdukService.hapus(produk.id);
-      messenger.showSnackBar(const SnackBar(content: Text('Produk dihapus')));
-    } catch (_) {
+
+      if (!context.mounted) return;
+
       messenger.showSnackBar(
-        const SnackBar(content: Text('Produk gagal dihapus. Coba lagi.')),
+        const SnackBar(
+          content: Text('Produk berhasil dihapus dari katalog.'),
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Produk gagal dihapus. Silakan coba lagi.'),
+        ),
       );
     }
   }
@@ -317,33 +351,41 @@ class _TabProduk extends StatelessWidget {
 
     final yakin = await showDialog<bool>(
       context: context,
-      builder:
-          (dialog) => AlertDialog(
-            title: const Text('Impor katalog awal?'),
-            content: const Text(
-              'Produk katalog awal (Tahap 1) disalin ke Firestore. '
-              'Produk dengan ID yang sama akan ditimpa.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, false),
-                child: const Text('Batal'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(dialog, true),
-                child: const Text('Impor'),
-              ),
-            ],
+      builder: (dialog) => AlertDialog(
+        title: const Text('Impor katalog awal?'),
+        content: const Text(
+          'Produk katalog awal (Tahap 1) disalin ke Firestore. '
+          'Produk dengan ID yang sama akan ditimpa.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Batal'),
           ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Impor'),
+          ),
+        ],
+      ),
     );
 
-    if (yakin != true) return;
+    if (yakin != true || !context.mounted) return;
 
     try {
       final jumlah = await ProdukService.imporDariKatalogGithub();
-      messenger.showSnackBar(SnackBar(content: Text('$jumlah produk diimpor')));
+
+      if (!context.mounted) return;
+
+      messenger.showSnackBar(
+        SnackBar(content: Text('$jumlah produk diimpor')),
+      );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Impor gagal: $e')));
+      if (!context.mounted) return;
+
+      messenger.showSnackBar(
+        SnackBar(content: Text('Impor gagal: $e')),
+      );
     }
   }
 
@@ -390,7 +432,6 @@ class _TabProduk extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 12),
-
             if (daftar.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -399,7 +440,6 @@ class _TabProduk extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ),
-
             for (final produk in daftar)
               Card(
                 color: Colors.white,
@@ -419,7 +459,9 @@ class _TabProduk extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  subtitle: Text('${produk.kategori} • ${produk.labelHarga}'),
+                  subtitle: Text(
+                    '${produk.kategori} • ${produk.labelHarga}',
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -430,7 +472,10 @@ class _TabProduk extends StatelessWidget {
                       ),
                       IconButton(
                         tooltip: 'Hapus',
-                        icon: const Icon(Icons.delete_outline),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
                         onPressed: () => _hapus(context, produk),
                       ),
                     ],
