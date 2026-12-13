@@ -75,56 +75,43 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Identitas toko untuk tampilan laptop dan HP.
+  // Identitas toko dengan logo.
   Widget _branding({required bool desktop}) {
+    final ukuranLogo = desktop ? 190.0 : 125.0;
+
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Container(
-          padding: EdgeInsets.all(desktop ? 20 : 10),
+          padding: EdgeInsets.all(desktop ? 14 : 9),
           decoration: BoxDecoration(
             color: _putih,
-            borderRadius: BorderRadius.circular(desktop ? 28 : 22),
+            borderRadius: BorderRadius.circular(desktop ? 30 : 24),
             boxShadow: [
               BoxShadow(
-                color: _gelap.withValues(alpha: 0.06),
-                blurRadius: 20,
-                offset: const Offset(0, 7),
+                color: _gelap.withValues(alpha: 0.09),
+                blurRadius: 25,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
           child: Image.asset(
             'assets/images/logo.png',
-            width: desktop ? 155 : 82,
-            height: desktop ? 155 : 82,
+            width: ukuranLogo,
+            height: ukuranLogo,
             fit: BoxFit.contain,
           ),
         ),
-        SizedBox(height: desktop ? 22 : 12),
-        Text(
-          'AmeKey Store',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: desktop ? 32 : 23,
-            fontWeight: FontWeight.bold,
-            color: _gelap,
-          ),
-        ),
-        const SizedBox(height: 7),
-        Text(
-          'Terhubung, Ditemukan, Kembali.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: desktop ? 15 : 12,
-            fontWeight: FontWeight.w600,
-            color: _toska,
-          ),
-        ),
         if (desktop) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           const Text(
             'Smart QR Keychain',
-            style: TextStyle(fontSize: 14, color: _gelap),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: _gelap,
+            ),
           ),
         ],
       ],
@@ -294,13 +281,13 @@ class _LoginScreenState extends State<LoginScreen> {
           builder: (context, constraints) {
             final desktop = constraints.maxWidth >= 850;
 
-            // Tampilan laptop: branding di kiri, login di kanan.
+            // Tampilan laptop.
             if (desktop) {
               return Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(28),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1000),
+                    constraints: const BoxConstraints(maxWidth: 1100),
                     child: Container(
                       padding: const EdgeInsets.all(36),
                       decoration: BoxDecoration(
@@ -341,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
               );
             }
 
-            // Tampilan HP: logo kecil dan form sederhana.
+            // Tampilan HP.
             return Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
