@@ -6,24 +6,30 @@ import 'package:flutter/foundation.dart';
 
 import '../models/keranjang_item.dart';
 
-/// Keranjang belanja yang disimpan berdasarkan UID pembeli di Firestore.
 class KeranjangProvider extends ChangeNotifier {
   KeranjangProvider({FirebaseAuth? auth, FirebaseFirestore? firestore})
     : _auth = auth ?? FirebaseAuth.instance,
       _firestore = firestore ?? FirebaseFirestore.instance {
-    _uid = _auth.currentUser?.uid;
+    final authInstance = _auth;
 
-    // Muat keranjang akun yang sedang login.
-    if (_uid != null) {
-      unawaited(_muatKeranjang(_uid!));
+    if (authInstance != null) {
+      _uid = authInstance.currentUser?.uid;
+
+      if (_uid != null) {
+        unawaited(_muatKeranjang(_uid!));
+      }
+
+      _authSubscription = authInstance.authStateChanges().listen(
+        _saatAkunBerubah,
+      );
     }
-
-    // Pantau perubahan akun login/logout.
-    _authSubscription = _auth.authStateChanges().listen(_saatAkunBerubah);
   }
 
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+  /// Constructor khusus pengujian tanpa Firebase.
+  KeranjangProvider.forTesting() : _auth = null, _firestore = null;
+
+  final FirebaseAuth? _auth;
+  final FirebaseFirestore? _firestore;
 
   final List<KeranjangItem> _items = [];
 
@@ -36,7 +42,6 @@ class KeranjangProvider extends ChangeNotifier {
 
   bool _sedangMemuat = false;
 
-  // Menjaga agar proses simpan berjalan berurutan.
   Future<void> _antreanSimpan = Future<void>.value();
 
   List<KeranjangItem> get items => List.unmodifiable(_items);
@@ -51,7 +56,6 @@ class KeranjangProvider extends ChangeNotifier {
 
   bool get sedangMemuat => _sedangMemuat;
 
-  /// Dipanggil ketika pembeli login atau logout.
   void _saatAkunBerubah(User? user) {
     final uidBaru = user?.uid;
 
@@ -61,7 +65,6 @@ class KeranjangProvider extends ChangeNotifier {
     _generasiMuat++;
     _versiLokal++;
 
-    // Kosongkan tampilan akun sebelumnya agar tidak tercampur.
     _items.clear();
 
     _sedangMemuat = uidBaru != null;
@@ -72,8 +75,10 @@ class KeranjangProvider extends ChangeNotifier {
     }
   }
 
-  /// Mengambil keranjang sesuai UID pembeli.
   Future<void> _muatKeranjang(String uid) async {
+    final firestore = _firestore;
+    if (firestore == null) return;
+
     final generasi = ++_generasiMuat;
     final versiSaatMulai = _versiLokal;
 
@@ -81,12 +86,10 @@ class KeranjangProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final dokumen = await _firestore.collection('carts').doc(uid).get();
+      final dokumen = await firestore.collection('carts').doc(uid).get();
 
-      // Abaikan hasil jika akun sudah berubah.
       if (_uid != uid || generasi != _generasiMuat) return;
 
-      // Jangan menimpa perubahan lokal yang terjadi saat pemuatan.
       if (_versiLokal == versiSaatMulai) {
         final data = dokumen.data();
         final daftar = data?['items'];
@@ -111,7 +114,6 @@ class KeranjangProvider extends ChangeNotifier {
           }
         }
       } else {
-        // Ada perubahan lokal ketika data sedang dimuat.
         _jadwalkanSimpan();
       }
     } catch (e) {
@@ -124,12 +126,11 @@ class KeranjangProvider extends ChangeNotifier {
     }
   }
 
-  /// Menjadwalkan penyimpanan keranjang ke Firestore.
   void _jadwalkanSimpan() {
     final uid = _uid;
+    final firestore = _firestore;
 
-    // Jangan menyimpan keranjang jika belum ada akun login.
-    if (uid == null) return;
+    if (uid == null || firestore == null) return;
 
     final salinan = _items.map((item) => item.toJson()).toList();
 
@@ -138,10 +139,9 @@ class KeranjangProvider extends ChangeNotifier {
           debugPrint('Antrean simpan sebelumnya gagal: $error');
         })
         .then((_) async {
-          // Jangan sampai data akun lama masuk ke akun baru.
           if (_uid != uid) return;
 
-          await _firestore.collection('carts').doc(uid).set({
+          await firestore.collection('carts').doc(uid).set({
             'items': salinan,
             'updatedAt': FieldValue.serverTimestamp(),
           });
@@ -151,7 +151,6 @@ class KeranjangProvider extends ChangeNotifier {
         });
   }
 
-  /// Menambah produk ke keranjang.
   void tambah(KeranjangItem item) {
     final indeks = _items.indexWhere((e) => e.kunci == item.kunci);
 
@@ -166,7 +165,6 @@ class KeranjangProvider extends ChangeNotifier {
     _jadwalkanSimpan();
   }
 
-  /// Mengubah jumlah produk.
   void ubahJumlah(KeranjangItem item, int jumlah) {
     if (jumlah <= 0) {
       hapus(item);
@@ -180,7 +178,6 @@ class KeranjangProvider extends ChangeNotifier {
     _jadwalkanSimpan();
   }
 
-  /// Menghapus satu produk.
   void hapus(KeranjangItem item) {
     _items.remove(item);
 
@@ -189,7 +186,6 @@ class KeranjangProvider extends ChangeNotifier {
     _jadwalkanSimpan();
   }
 
-  /// Mengosongkan keranjang setelah checkout berhasil.
   void kosongkan() {
     _items.clear();
 

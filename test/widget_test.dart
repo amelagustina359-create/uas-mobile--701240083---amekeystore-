@@ -1,14 +1,21 @@
-
 import 'package:amekeystore/main.dart';
 import 'package:amekeystore/screens/login_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Halaman login menampilkan nama AmeKey Store', (tester) async {
+  testWidgets('Halaman login menampilkan logo AmeKey Store', (tester) async {
     await tester.pumpWidget(const AmekeyApp(home: LoginScreen()));
 
-    expect(find.text('AmeKey Store'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/images/logo.png',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Login dengan kolom kosong menampilkan pesan kesalahan', (
@@ -17,6 +24,7 @@ void main() {
     await tester.pumpWidget(const AmekeyApp(home: LoginScreen()));
 
     final tombol = find.widgetWithText(FilledButton, 'Masuk');
+
     await tester.ensureVisible(tombol);
     await tester.tap(tombol);
     await tester.pump();
@@ -29,6 +37,7 @@ void main() {
     await tester.pumpWidget(const AmekeyApp(home: LoginScreen()));
 
     final beralih = find.text('Belum punya akun? Daftar');
+
     await tester.ensureVisible(beralih);
     await tester.tap(beralih);
     await tester.pump();
