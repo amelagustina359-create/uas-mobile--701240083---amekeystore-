@@ -1,4 +1,3 @@
-
 import 'produk.dart';
 
 /// Satu baris di keranjang: produk + warna + bentuk + jumlah.
@@ -33,9 +32,7 @@ class KeranjangItem {
   /// Membaca kembali item keranjang dari data JSON.
   factory KeranjangItem.fromJson(Map<String, dynamic> json) {
     return KeranjangItem(
-      produk: Produk.fromJson(
-        Map<String, dynamic>.from(json['produk'] as Map),
-      ),
+      produk: Produk.fromJson(Map<String, dynamic>.from(json['produk'] as Map)),
       warna: json['warna'] as String? ?? '',
       bentuk: json['bentuk'] as String?,
       jumlah: (json['jumlah'] as num?)?.toInt() ?? 1,
