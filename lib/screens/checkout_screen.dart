@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -468,8 +469,8 @@ class _PilihLokasiScreenState extends State<PilihLokasiScreen> {
 
   final MapController _mapController = MapController();
 
-  // Geocoding versi 5.x menggunakan objek Geocoding.
-  final Geocoding _geocoding = Geocoding();
+  // Geocoding dibuat saat diperlukan, bukan saat halaman dibuat.
+  Geocoding? _geocoding;
 
   late LatLng _lokasiPeta;
 
@@ -514,7 +515,8 @@ class _PilihLokasiScreenState extends State<PilihLokasiScreen> {
 
       if (izin == LocationPermission.deniedForever) {
         throw Exception(
-          'Izin lokasi ditolak permanen. Aktifkan melalui pengaturan aplikasi.',
+          'Izin lokasi ditolak permanen. '
+          'Aktifkan melalui pengaturan aplikasi.',
         );
       }
 
@@ -554,37 +556,43 @@ class _PilihLokasiScreenState extends State<PilihLokasiScreen> {
     });
 
     try {
-      final daftar = await _geocoding.placemarkFromCoordinates(
-        _lokasiPeta.latitude,
-        _lokasiPeta.longitude,
-      );
-
       String alamat = '';
 
-      if (daftar.isNotEmpty) {
-        final tempat = daftar.first;
+      // Geocoding hanya dijalankan pada Android/iOS.
+      // Flutter Web menggunakan alamat manual dan koordinat.
+      if (!kIsWeb) {
+        _geocoding ??= Geocoding();
 
-        final bagian = <String?>[
-          tempat.street,
-          tempat.subLocality,
-          tempat.locality,
-          tempat.subAdministrativeArea,
-          tempat.administrativeArea,
-          tempat.postalCode,
-          tempat.country,
-        ];
+        final daftar = await _geocoding!.placemarkFromCoordinates(
+          _lokasiPeta.latitude,
+          _lokasiPeta.longitude,
+        );
 
-        final unik = <String>[];
+        if (daftar.isNotEmpty) {
+          final tempat = daftar.first;
 
-        for (final item in bagian) {
-          final teks = item?.trim() ?? '';
+          final bagian = <String?>[
+            tempat.street,
+            tempat.subLocality,
+            tempat.locality,
+            tempat.subAdministrativeArea,
+            tempat.administrativeArea,
+            tempat.postalCode,
+            tempat.country,
+          ];
 
-          if (teks.isNotEmpty && !unik.contains(teks)) {
-            unik.add(teks);
+          final unik = <String>[];
+
+          for (final item in bagian) {
+            final teks = item?.trim() ?? '';
+
+            if (teks.isNotEmpty && !unik.contains(teks)) {
+              unik.add(teks);
+            }
           }
-        }
 
-        alamat = unik.join(', ');
+          alamat = unik.join(', ');
+        }
       }
 
       if (alamat.isEmpty) {
@@ -610,6 +618,12 @@ class _PilihLokasiScreenState extends State<PilihLokasiScreen> {
         ),
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
   }
 
   @override
